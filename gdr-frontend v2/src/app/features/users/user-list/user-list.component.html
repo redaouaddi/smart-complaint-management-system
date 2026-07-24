@@ -1,0 +1,199 @@
+<div class="app-layout">
+  <div class="sidebar-container">
+    <app-sidebar></app-sidebar>
+  </div>
+  <div class="main-content">
+    <app-navbar></app-navbar>
+    <div class="container-fluid px-5">
+      <div class="d-flex justify-content-between align-items-center mb-4 mt-2">
+        <h2 class="page-title mb-0">{{ 'user_list.title' | translate }}</h2>
+
+        <div class="d-flex gap-3">
+          <button class="btn-dxc-outline d-flex align-items-center gap-2">
+            <i class="bi bi-download"></i> {{ 'user_list.export' | translate }}
+          </button>
+
+          <a routerLink="/admin/users/create"
+            class="btn-dxc-primary d-flex align-items-center gap-2 text-decoration-none">
+            <i class="bi bi-plus-lg"></i> {{ 'user_list.add_user' | translate }}
+          </a>
+        </div>
+      </div>
+
+      <div class="glass-card p-4">
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <div class="search-wrapper">
+              <i class="bi bi-search"></i>
+              <input 
+                type="text" 
+                class="search-input" 
+                [(ngModel)]="searchTerm" 
+                (input)="currentPage = 0; applyFilters()"
+                [placeholder]="'user_list.search_placeholder' | translate"
+              >
+            </div>
+          </div>
+          
+          <div class="col-md-3">
+            <select 
+              class="form-select custom-input h-100" 
+              [(ngModel)]="selectedRole" 
+              (change)="currentPage = 0; applyFilters()"
+              style="padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;"
+            >
+              <option value="">{{ 'user_list.filter_role_all' | translate }}</option>
+              <option *ngFor="let role of roles" [value]="role.name">{{ role.name }}</option>
+            </select>
+          </div>
+
+          <div class="col-md-3">
+            <select 
+              class="form-select custom-input h-100" 
+              [(ngModel)]="selectedStatus" 
+              (change)="currentPage = 0; applyFilters()"
+              style="padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;"
+            >
+              <option value="">{{ 'user_list.filter_status_all' | translate }}</option>
+              <option value="ACTIVE">{{ 'user_list.status.active' | translate }}</option>
+              <option value="DELETED">{{ 'user_list.status.deleted' | translate }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div *ngIf="errorMessage" class="alert alert-danger">
+          {{ errorMessage }}
+        </div>
+
+        <div class="table-responsive">
+          <table class="dxc-table" *ngIf="users && users.length > 0">
+            <thead>
+              <tr>
+                <th>{{ 'user_list.columns.first_name' | translate }}</th>
+                <th>{{ 'user_list.columns.last_name' | translate }}</th>
+                <th>{{ 'user_list.columns.email' | translate }}</th>
+                <th>{{ 'user_list.columns.status' | translate }}</th>
+                <th>{{ 'user_list.columns.actions' | translate }}</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let user of users">
+                <td class="fw-semibold">{{ user.firstName || '-' }}</td>
+                <td>{{ user.lastName || '-' }}</td>
+                <td>{{ user.email }}</td>
+                <td>
+                  <span class="badge rounded-pill px-3 py-2"
+                    [ngClass]="user.deleted ? 'bg-secondary' : 'bg-success bg-opacity-10 text-success'">
+                    {{ translateUserStatus(user.deleted) }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <button class="action-icon view" (click)="openUserDetails(user)" [title]="'user_list.actions.view' | translate">
+                      <i class="bi bi-eye-fill"></i>
+                    </button>
+
+                    <button class="action-icon edit" (click)="editUser(user.id)" [title]="'user_list.actions.edit' | translate">
+                      <i class="bi bi-pencil-fill"></i>
+                    </button>
+
+                    <button class="action-icon delete" (click)="deleteUser(user.id)" [title]="'user_list.actions.delete' | translate">
+                      <i class="bi bi-trash-fill"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div *ngIf="(!users || users.length === 0) && !errorMessage" class="alert empty-box text-center text-muted">
+          <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+          {{ 'user_list.empty' | translate }}
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-4 text-muted footer-table" *ngIf="totalElements > 0">
+          <div class="d-flex align-items-center gap-2">
+            <span>{{ 'user_list.show' | translate }}</span>
+            <select class="form-select form-select-sm lines-select" [(ngModel)]="pageSize" (change)="currentPage = 0; applyFilters()">
+              <option [value]="10">10</option>
+              <option [value]="20">20</option>
+              <option [value]="50">50</option>
+            </select>
+          </div>
+
+          <div class="d-flex align-items-center gap-3">
+            <span>{{ 'user_list.pagination' | translate:{ start: (currentPage * pageSize) + 1, end: (currentPage * pageSize) + users.length, total: totalElements } }}</span>
+            <div class="d-flex gap-1">
+              <button class="btn btn-sm btn-light border" [disabled]="currentPage === 0" (click)="previousPage()">
+                <i class="bi bi-chevron-left"></i>
+              </button>
+              <button class="btn btn-sm btn-light border" 
+                      *ngFor="let p of [].constructor(totalPages); let i = index"
+                      [ngClass]="{'bg-primary text-white': i === currentPage, 'bg-white text-dark': i !== currentPage}"
+                      (click)="onPageChange(i)">
+                {{ i + 1 }}
+              </button>
+              <button class="btn btn-sm btn-light border" [disabled]="currentPage >= totalPages - 1" (click)="nextPage()">
+                <i class="bi bi-chevron-right"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="user-details-overlay" *ngIf="selectedUser" (click)="closeUserDetails()">
+  <div class="user-details-card" (click)="$event.stopPropagation()">
+    <div class="details-header">
+      <h3>{{ 'user_list.details.title' | translate }}</h3>
+      <button class="close-btn" (click)="closeUserDetails()">×</button>
+    </div>
+
+    <div class="details-body">
+      <div class="detail-row">
+        <span class="label">{{ 'user_list.details.first_name' | translate }}</span>
+        <span>{{ selectedUser.firstName || '-' }}</span>
+      </div>
+
+      <div class="detail-row">
+        <span class="label">{{ 'user_list.details.last_name' | translate }}</span>
+        <span>{{ selectedUser.lastName || '-' }}</span>
+      </div>
+
+      <div class="detail-row">
+        <span class="label">{{ 'user_list.details.email' | translate }}</span>
+        <span>{{ selectedUser.email }}</span>
+      </div>
+
+      <div class="detail-row">
+        <span class="label">{{ 'user_list.details.gender' | translate }}</span>
+        <span>{{ translateGender(selectedUser.gender) }}</span>
+      </div>
+
+      <div class="detail-row">
+        <span class="label">{{ 'user_list.details.roles' | translate }}</span>
+        <span>{{ (selectedUser.roles && selectedUser.roles.length > 0) ? selectedUser.roles.join(', ') : '-' }}</span>
+      </div>
+
+      <div class="detail-row">
+        <span class="label">{{ 'user_list.details.status' | translate }}</span>
+        <span>{{ selectedUser.deleted ? ('user_list.status.disabled' | translate) : ('user_list.status.active' | translate) }}</span>
+      </div>
+
+      <div class="detail-row">
+        <span class="label">{{ 'user_list.details.created_at' | translate }}</span>
+        <span>{{ selectedUser.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+      </div>
+
+      <div class="detail-row">
+        <span class="label">{{ 'user_list.details.updated_at' | translate }}</span>
+        <span>{{ selectedUser.updatedAt | date:'dd/MM/yyyy HH:mm' }}</span>
+      </div>
+    </div>
+  </div>
+</div>

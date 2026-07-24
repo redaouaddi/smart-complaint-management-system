@@ -1,0 +1,109 @@
+<div class="app-layout">
+  <div class="sidebar-container">
+    <app-sidebar></app-sidebar>
+  </div>
+  <div class="main-content" style="background:#f5f7fb; min-height:100vh;">
+    <app-navbar></app-navbar>
+
+    <div class="container py-4">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h2 class="fw-bold mb-1" style="color: #4a2769;">{{ 'my_team.title' | translate }}</h2>
+          <p class="text-muted mb-0">{{ 'my_team.subtitle' | translate }}</p>
+        </div>
+      </div>
+
+      <div *ngIf="isLoading; else teamContent" class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">{{ 'common.loading' | translate }}</span>
+        </div>
+        <div class="mt-2">
+          <button class="btn btn-sm btn-link text-muted" (click)="isLoading = false">
+            {{ 'my_team.loading_too_long' | translate }}
+          </button>
+        </div>
+      </div>
+
+      <ng-template #teamContent>
+        <div *ngIf="errorMessage" class="alert alert-danger rounded-3">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ errorMessage }}
+        </div>
+
+        <div *ngIf="!myTeam && !errorMessage" class="card border-0 shadow-sm mt-4 text-center p-5 rounded-3">
+          <i class="bi bi-people text-muted mb-3" style="font-size: 3rem;"></i>
+          <h4 class="fw-semibold">{{ 'my_team.no_team_title' | translate }}</h4>
+          <p class="text-muted">{{ 'my_team.no_team_text' | translate }}</p>
+        </div>
+
+        <div *ngIf="myTeam" class="row g-4">
+
+          <!-- Infos équipe -->
+          <div class="col-12 col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+              <div class="card-body p-4">
+                <h5 class="fw-bold mb-4 border-bottom pb-2">{{ 'my_team.info.title' | translate }}</h5>
+
+                <div class="mb-3">
+                  <span class="text-muted d-block small fw-semibold text-uppercase">{{ 'my_team.info.service_name' |
+                    translate }}</span>
+                  <span class="fs-5 fw-bold text-dark">{{ myTeam.nom }}</span>
+                </div>
+
+                <div class="mb-3">
+                  <span class="text-muted d-block small fw-semibold text-uppercase">{{ 'my_team.info.team_leader' |
+                    translate }}</span>
+                  <span class="fw-medium">{{ myTeam.chefEquipeNom }}</span>
+                </div>
+
+                <div class="mb-0">
+                  <span class="text-muted d-block small fw-semibold text-uppercase">{{ 'my_team.info.agents_count' |
+                    translate }}</span>
+                  <span class="badge bg-primary rounded-pill px-3 py-2 fs-6">
+                    {{ myTeam.agents ? myTeam.agents.length : 0 }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Liste membres (lecture seule) -->
+          <div class="col-12 col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+              <div class="card-body p-4">
+                <h5 class="fw-bold mb-4 border-bottom pb-2">{{ 'my_team.members.title' | translate }}</h5>
+
+                <div *ngIf="!myTeam.agents || myTeam.agents.length === 0" class="text-center py-4 text-muted">
+                  {{ 'my_team.members.empty' | translate }}
+                </div>
+
+                <div class="table-responsive" *ngIf="myTeam.agents && myTeam.agents.length > 0">
+                  <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                      <tr>
+                        <th>{{ 'my_team.members.name' | translate }}</th>
+                        <th>{{ 'my_team.members.email' | translate }}</th>
+                        <th>{{ 'my_team.members.status' | translate }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let agent of myTeam.agents">
+                        <td class="fw-medium">{{ agent.prenom }} {{ agent.nom }}</td>
+                        <td>{{ agent.email }}</td>
+                        <td>
+                          <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3">
+                            {{ 'my_team.members.active' | translate }}
+                          </span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </ng-template>
+    </div>
+  </div>
+</div>

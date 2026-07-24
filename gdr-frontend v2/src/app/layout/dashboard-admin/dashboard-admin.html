@@ -1,0 +1,357 @@
+<div class="app-layout">
+  <div class="sidebar-container">
+    <app-sidebar></app-sidebar>
+  </div>
+
+  <div class="main-content">
+    <app-navbar></app-navbar>
+
+    <div class="dashboard">
+
+      <div class="dashboard-header">
+        <div>
+          <h2>{{ 'admin_dashboard.title' | translate }}</h2>
+          <p>{{ 'admin_dashboard.subtitle' | translate }}</p>
+        </div>
+
+        <div class="header-actions">
+        </div>
+
+        <div class="agent-badge">
+          {{ 'admin_dashboard.multi_agent_active' | translate }}
+        </div>
+      </div>
+
+      <div class="filters-section" style="display: flex; gap: 15px; margin-bottom: 20px; align-items: flex-end; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+        <div class="filter-group" style="display: flex; flex-direction: column; gap: 5px;">
+          <label style="font-size: 0.85rem; font-weight: 500; color: #4b5563;">Année</label>
+          <select [(ngModel)]="selectedYear" style="padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; min-width: 100px;">
+            <option [ngValue]="undefined">Toutes</option>
+            <option *ngFor="let year of years" [value]="year">{{ year }}</option>
+          </select>
+        </div>
+
+        <div class="filter-group" style="display: flex; flex-direction: column; gap: 5px;">
+          <label style="font-size: 0.85rem; font-weight: 500; color: #4b5563;">Mois</label>
+          <select [(ngModel)]="selectedMonth" style="padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; min-width: 120px;">
+            <option [ngValue]="undefined">Tous</option>
+            <option value="1">Janvier</option>
+            <option value="2">Février</option>
+            <option value="3">Mars</option>
+            <option value="4">Avril</option>
+            <option value="5">Mai</option>
+            <option value="6">Juin</option>
+            <option value="7">Juillet</option>
+            <option value="8">Août</option>
+            <option value="9">Septembre</option>
+            <option value="10">Octobre</option>
+            <option value="11">Novembre</option>
+            <option value="12">Décembre</option>
+          </select>
+        </div>
+
+        <div class="filter-group" style="display: flex; flex-direction: column; gap: 5px;">
+          <label style="font-size: 0.85rem; font-weight: 500; color: #4b5563;">Priorité</label>
+          <select [(ngModel)]="selectedPriorite" style="padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; min-width: 120px;">
+            <option [ngValue]="undefined">Toutes</option>
+            <option value="FAIBLE">Faible</option>
+            <option value="MOYENNE">Moyenne</option>
+            <option value="ELEVEE">Élevée</option>
+          </select>
+        </div>
+
+        <div class="filter-group" style="display: flex; flex-direction: column; gap: 5px;">
+          <label style="font-size: 0.85rem; font-weight: 500; color: #4b5563;">Équipe</label>
+          <select [(ngModel)]="selectedTeamId" style="padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; min-width: 150px;">
+            <option [ngValue]="undefined">Toutes</option>
+            <option *ngFor="let team of teams" [value]="team.id">{{ team.nom }}</option>
+          </select>
+        </div>
+
+        <div class="filter-actions" style="display: flex; gap: 10px; margin-left: auto;">
+          <button (click)="applyFilters()" style="padding: 8px 16px; background-color: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">Filtrer</button>
+          <button (click)="resetFilters()" style="padding: 8px 16px; background-color: #f3f4f6; color: #4b5563; border: 1px solid #d1d5db; border-radius: 6px; cursor: pointer; font-weight: 500;">Réinitialiser</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span>{{ 'admin_dashboard.cards.users' | translate }}</span>
+          <h3>{{ usersCount }}</h3>
+          <p>{{ 'admin_dashboard.cards.users_desc' | translate }}</p>
+        </div>
+
+        <div class="kpi-card">
+          <span>{{ 'admin_dashboard.cards.claims' | translate }}</span>
+          <h3>{{ reclamationsCount }}</h3>
+          <p>{{ 'admin_dashboard.cards.claims_desc' | translate }}</p>
+        </div>
+
+        <div class="kpi-card warning">
+          <span>{{ 'admin_dashboard.cards.in_progress' | translate }}</span>
+          <h3>{{ enCoursCount }}</h3>
+          <p>{{ 'admin_dashboard.cards.in_progress_desc' | translate }}</p>
+        </div>
+
+        <div class="kpi-card success">
+          <span>{{ 'admin_dashboard.cards.sla_respected' | translate }}</span>
+          <h3>{{ slaRespecte }}%</h3>
+          <p>{{ 'admin_dashboard.cards.sla_desc' | translate }}</p>
+        </div>
+      </div>
+
+      <div class="agents-section">
+        <div class="section-title">
+          <h3>{{ 'admin_dashboard.agents.title' | translate }}</h3>
+          <p>{{ 'admin_dashboard.agents.subtitle' | translate }}</p>
+        </div>
+
+        <div class="agents-grid">
+          <div class="agent-card visualisation">
+            <div class="agent-header">
+              <h4>{{ 'admin_dashboard.agents.visualization.title' | translate }}</h4>
+              <span class="agent-status active">
+                {{ 'admin_dashboard.agents.active' | translate }}
+              </span>
+            </div>
+
+            <p>{{ smartAgentReason }}</p>
+
+            <div class="agent-result">
+              {{ 'admin_dashboard.agents.visualization.selected_type' | translate }} :
+              <strong>{{ chartType }}</strong>
+            </div>
+            <button style="margin-top: 15px; padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; background: white; cursor: pointer; font-size: 0.85rem;" (click)="showChartDetails = !showChartDetails">
+              {{ showChartDetails ? 'Masquer les détails' : 'Détails' }}
+            </button>
+          </div>
+
+          <div class="agent-card sla">
+            <div class="agent-header">
+              <h4>{{ 'admin_dashboard.agents.sla.title' | translate }}</h4>
+              <span class="agent-status active">
+                {{ 'admin_dashboard.agents.active' | translate }}
+              </span>
+            </div>
+
+            <p>{{ 'admin_dashboard.agents.sla.description' | translate }}</p>
+
+            <div class="agent-result danger">
+              {{ slaBreaches.length }}
+              {{ 'admin_dashboard.agents.sla.breaches_detected' | translate }}
+            </div>
+            <button style="margin-top: 15px; padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; background: white; cursor: pointer; font-size: 0.85rem;" (click)="showSlaDetails = !showSlaDetails">
+              {{ showSlaDetails ? 'Masquer les détails' : 'Détails' }}
+            </button>
+          </div>
+
+          <div class="agent-card charge">
+            <div class="agent-header">
+              <h4>{{ 'admin_dashboard.agents.workload.title' | translate }}</h4>
+              <span class="agent-status active">
+                {{ 'admin_dashboard.agents.active' | translate }}
+              </span>
+            </div>
+
+            <p>{{ 'admin_dashboard.agents.workload.description' | translate }}</p>
+
+            <div class="agent-result warning">
+              {{ 'admin_dashboard.agents.workload.most_loaded' | translate }} :
+              <strong>{{ mostLoadedAgent.name }}</strong>
+            </div>
+            <button style="margin-top: 15px; padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; background: white; cursor: pointer; font-size: 0.85rem;" (click)="showWorkloadDetails = !showWorkloadDetails">
+              {{ showWorkloadDetails ? 'Masquer les détails' : 'Détails' }}
+            </button>
+          </div>
+
+          <div class="agent-card workflow-agent">
+            <div class="agent-header">
+              <h4>{{ 'admin_dashboard.agents.workflow.title' | translate }}</h4>
+              <span class="agent-status active">
+                {{ 'admin_dashboard.agents.active' | translate }}
+              </span>
+            </div>
+
+            <p>{{ 'admin_dashboard.agents.workflow.description' | translate }}</p>
+
+            <div class="agent-result">
+              {{ workflowStatus | translate }}
+            </div>
+            <button style="margin-top: 15px; padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; background: white; cursor: pointer; font-size: 0.85rem;" (click)="showWorkflowDetails = !showWorkflowDetails">
+              {{ showWorkflowDetails ? 'Masquer les détails' : 'Détails' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sla-details-card" *ngIf="showSlaDetails">
+        <div class="section-title">
+          <h3>{{ 'admin_dashboard.sla_details.title' | translate }}</h3>
+          <p>{{ 'admin_dashboard.sla_details.subtitle' | translate }}</p>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'admin_dashboard.sla_details.claim' | translate }}</th>
+              <th>{{ 'admin_dashboard.sla_details.priority' | translate }}</th>
+              <th>{{ 'admin_dashboard.sla_details.agent' | translate }}</th>
+              <th>{{ 'admin_dashboard.sla_details.deadline' | translate }}</th>
+              <th>{{ 'admin_dashboard.sla_details.delay' | translate }}</th>
+              <th>{{ 'admin_dashboard.sla_details.action' | translate }}</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let item of slaBreaches">
+              <td>{{ item.numero }}</td>
+
+              <td>
+                <span class="tag" [ngClass]="item.priorityClass">
+                  {{ item.priorite | translate }}
+                </span>
+              </td>
+
+              <td>{{ item.agent }}</td>
+              <td>{{ item.deadline }}</td>
+
+              <td>
+                <span class="tag danger">
+                  {{ item.delay }}
+                </span>
+              </td>
+
+              <td>{{ item.action | translate }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="workload-card" *ngIf="showWorkloadDetails">
+        <div class="section-title">
+          <h3>{{ 'admin_dashboard.workload.title' | translate }}</h3>
+          <p>{{ 'admin_dashboard.workload.subtitle' | translate }}</p>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>{{ 'admin_dashboard.workload.agent' | translate }}</th>
+              <th>{{ 'admin_dashboard.workload.tickets' | translate }}</th>
+              <th>{{ 'admin_dashboard.workload.level' | translate }}</th>
+              <th>{{ 'admin_dashboard.workload.recommendation' | translate }}</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let agent of agentWorkloads">
+              <td>{{ agent.name }}</td>
+              <td>{{ agent.tickets }}</td>
+
+              <td>
+                <span class="tag" [ngClass]="agent.levelClass">
+                  {{ agent.level | translate }}
+                </span>
+              </td>
+
+              <td>{{ agent.recommendation | translate }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="workflow-card" *ngIf="showWorkflowDetails">
+        <div class="section-title">
+          <h3>{{ 'admin_dashboard.workflow.title' | translate }}</h3>
+          <p>{{ 'admin_dashboard.workflow.subtitle' | translate }}</p>
+        </div>
+
+        <div class="workflow">
+          <div class="step">
+            <span>{{ 'admin_dashboard.workflow.client' | translate }}</span>
+            <strong>{{ 'admin_dashboard.workflow.creation' | translate }}</strong>
+          </div>
+
+          <div class="line"></div>
+
+          <div class="step">
+            <span>{{ 'admin_dashboard.workflow.service_manager' | translate }}</span>
+            <strong>{{ 'admin_dashboard.workflow.assignment' | translate }}</strong>
+          </div>
+
+          <div class="line"></div>
+
+          <div class="step">
+            <span>{{ 'admin_dashboard.workflow.team_leader' | translate }}</span>
+            <strong>{{ 'admin_dashboard.workflow.validation' | translate }}</strong>
+          </div>
+
+          <div class="line"></div>
+
+          <div class="step">
+            <span>{{ 'admin_dashboard.workflow.agent' | translate }}</span>
+            <strong>{{ 'admin_dashboard.workflow.processing' | translate }}</strong>
+          </div>
+
+          <div class="line"></div>
+
+          <div class="step">
+            <span>{{ 'admin_dashboard.workflow.client' | translate }}</span>
+            <strong>{{ 'admin_dashboard.workflow.closure' | translate }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-card" *ngIf="showChartDetails">
+        <div class="chart-header">
+          <div>
+            <h3>{{ 'admin_dashboard.chart.title' | translate }}</h3>
+            <p>{{ smartAgentReason }}</p>
+          </div>
+
+          <div class="chart-controls">
+            <label>{{ 'admin_dashboard.chart.data_to_display' | translate }}</label>
+
+            <select [(ngModel)]="selectedDataset" (change)="onDatasetChange()">
+              <option value="status">
+                {{ 'admin_dashboard.datasets.status' | translate }}
+              </option>
+              <option value="priority">
+                {{ 'admin_dashboard.datasets.priority' | translate }}
+              </option>
+              <option value="month">
+                {{ 'admin_dashboard.datasets.month' | translate }}
+              </option>
+              <option value="categorie">
+                {{ 'admin_dashboard.datasets.categorie' | translate }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="chart-wrapper">
+          <canvas id="claimsChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bottom-grid">
+
+
+        <div class="recommendation-card">
+          <div class="section-title">
+            <h3>{{ 'admin_dashboard.recommendation.title' | translate }}</h3>
+            <p>{{ 'admin_dashboard.recommendation.subtitle' | translate }}</p>
+          </div>
+
+          <ul>
+            <li>{{ 'admin_dashboard.recommendation.item1' | translate }}</li>
+            <li>{{ 'admin_dashboard.recommendation.item2' | translate }}</li>
+            <li>{{ 'admin_dashboard.recommendation.item3' | translate }}</li>
+            <li>{{ 'admin_dashboard.recommendation.item4' | translate }}</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

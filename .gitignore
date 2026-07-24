@@ -1,0 +1,38 @@
+# Environment
+.env
+.env.*
+
+# Database dumps
+*.dump
+ancienne_base.dump
+gdr_backup.dump
+
+# PostgreSQL data
+postgres_data/
+
+# Angular
+node_modules/
+.angular/
+dist/
+
+# Spring Boot
+target/
+*.class
+*.jar
+
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

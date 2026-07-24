@@ -1,0 +1,111 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gdr-postgres
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    ports:
+      - "5433:5432"
+
+    volumes:
+      - gdr_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      - gdr-network
+
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./dxc-reclamations-backend
+      dockerfile: Dockerfile
+
+    image: dxc-reclamations-backend:1.0
+    container_name: gdr-backend
+
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+
+      JWT_SECRET: ${JWT_SECRET}
+
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+
+      OLLAMA_URL: http://host.docker.internal:11434/api/generate
+      OLLAMA_MODEL: llama3.2
+
+      FACE_AI_URL: http://face-ai:8000
+
+    ports:
+      - "8080:8080"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      face-ai:
+        condition: service_started
+
+    networks:
+      - gdr-network
+
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: "./gdr-frontend v2"
+      dockerfile: Dockerfile
+
+    image: gdr-frontend:1.0
+    container_name: gdr-frontend
+
+    ports:
+      - "4200:80"
+
+    depends_on:
+      - backend
+
+    networks:
+      - gdr-network
+
+    restart: unless-stopped
+
+  face-ai:
+    build:
+      context: ./face-ai-service
+      dockerfile: Dockerfile
+
+    image: gdr-face-ai:1.0
+    container_name: gdr-face-ai
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - face_temp_data:/app/temp_faces
+
+    networks:
+      - gdr-network
+
+    restart: unless-stopped
+
+volumes:
+  gdr_postgres_data:
+  face_temp_data:
+
+networks:
+  gdr-network:
+    driver: bridge
